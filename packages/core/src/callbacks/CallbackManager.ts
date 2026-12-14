@@ -1,4 +1,4 @@
-import { ChatCompletionResponseMessageRoleEnum } from "openai";
+import OpenAI from "openai";
 import { NodeWithScore } from "../Node";
 
 /*
@@ -30,7 +30,7 @@ export interface StreamToken {
     index: number;
     delta: {
       content?: string;
-      role?: ChatCompletionResponseMessageRoleEnum;
+      role?: OpenAI.Chat.ChatCompletionMessageParam["role"];
     };
     finish_reason: string | null;
   }[];

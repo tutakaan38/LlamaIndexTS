@@ -1,8 +1,7 @@
+import OpenAI from "openai";
 import { CallbackManager, Event } from "../callbacks/CallbackManager";
 import { handleOpenAIStream } from "../callbacks/utility/handleOpenAIStream";
 import {
-  ChatCompletionRequestMessageRoleEnum,
-  CreateChatCompletionRequest,
   OpenAISession,
   getOpenAISession,
 } from "./openai";
@@ -84,7 +83,7 @@ export class OpenAI implements LLM {
 
   mapMessageType(
     messageType: MessageType
-  ): ChatCompletionRequestMessageRoleEnum {
+  ): OpenAI.Chat.ChatCompletionMessageParam["role"] {
     switch (messageType) {
       case "user":
         return "user";
@@ -103,7 +102,7 @@ export class OpenAI implements LLM {
     messages: ChatMessage[],
     parentEvent?: Event
   ): Promise<ChatResponse> {
-    const baseRequestParams: CreateChatCompletionRequest = {
+    const baseRequestParams: OpenAI.Chat.ChatCompletionCreateParamsNonStreaming = {
       model: this.model,
       temperature: this.temperature,
       max_tokens: this.maxTokens,
@@ -116,13 +115,10 @@ export class OpenAI implements LLM {
 
     if (this.callbackManager?.onLLMStream) {
       // Streaming
-      const response = await this.session.openai.createChatCompletion(
-        {
-          ...baseRequestParams,
-          stream: true,
-        },
-        { responseType: "stream" }
-      );
+      const response = await this.session.openai.chat.completions.create({
+                ...baseRequestParams,
+                stream: true,
+              }, { responseType: "stream" }).then((r) => ({ data: r }));
 
       const fullResponse = await handleOpenAIStream({
         response,
@@ -132,9 +128,7 @@ export class OpenAI implements LLM {
       return { message: { content: fullResponse, role: "assistant" } };
     } else {
       // Non-streaming
-      const response = await this.session.openai.createChatCompletion(
-        baseRequestParams
-      );
+      const response = await this.session.openai.chat.completions.create(baseRequestParams).then((r) => ({ data: r }));
 
       const content = response.data.choices[0].message?.content ?? "";
       return { message: { content, role: "assistant" } };
