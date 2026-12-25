@@ -1,8 +1,7 @@
+import OpenAIClient from "openai";
 import { CallbackManager, Event } from "../callbacks/CallbackManager";
 import { handleOpenAIStream } from "../callbacks/utility/handleOpenAIStream";
 import {
-  ChatCompletionRequestMessageRoleEnum,
-  CreateChatCompletionRequest,
   OpenAISession,
   getOpenAISession,
 } from "./openai";
@@ -84,7 +83,7 @@ export class OpenAI implements LLM {
 
   mapMessageType(
     messageType: MessageType
-  ): ChatCompletionRequestMessageRoleEnum {
+  ): OpenAIClient.Chat.CreateChatCompletionRequestMessage["role"] {
     switch (messageType) {
       case "user":
         return "user";
@@ -103,7 +102,7 @@ export class OpenAI implements LLM {
     messages: ChatMessage[],
     parentEvent?: Event
   ): Promise<ChatResponse> {
-    const baseRequestParams: CreateChatCompletionRequest = {
+    const baseRequestParams: OpenAIClient.Chat.CompletionCreateParamsNonStreaming = {
       model: this.model,
       temperature: this.temperature,
       max_tokens: this.maxTokens,
@@ -116,27 +115,24 @@ export class OpenAI implements LLM {
 
     if (this.callbackManager?.onLLMStream) {
       // Streaming
-      const response = await this.session.openai.createChatCompletion(
-        {
-          ...baseRequestParams,
-          stream: true,
-        },
-        { responseType: "stream" }
-      );
+      const stream = await this.session.openai.chat.completions.create({
+        ...baseRequestParams,
+        stream: true,
+      });
 
       const fullResponse = await handleOpenAIStream({
-        response,
+        response: stream,
         onLLMStream: this.callbackManager.onLLMStream,
         parentEvent,
       });
       return { message: { content: fullResponse, role: "assistant" } };
     } else {
       // Non-streaming
-      const response = await this.session.openai.createChatCompletion(
+      const response = await this.session.openai.chat.completions.create(
         baseRequestParams
       );
 
-      const content = response.data.choices[0].message?.content ?? "";
+      const content = response.choices[0].message?.content ?? "";
       return { message: { content, role: "assistant" } };
     }
   }

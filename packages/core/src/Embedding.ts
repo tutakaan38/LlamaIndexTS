@@ -225,10 +225,10 @@ export class OpenAIEmbedding extends BaseEmbedding {
     input = input.replace(/\n/g, " ");
     //^ NOTE this performance helper is in the OpenAI python library but may not be in the JS library
 
-    const { data } = await this.session.openai.createEmbedding({
-      model: this.model,
-      input,
-    });
+    const { data } = await this.session.openai.embeddings.create({
+          model: this.model,
+          input,
+        }).then((r) => ({ data: r }));
 
     return data.data[0].embedding;
   }
